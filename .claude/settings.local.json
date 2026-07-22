@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(Get-ChildItem -Force | Format-List; Write-Host \"---\"; \\(Get-ChildItem -Force\\).Count)",
+      "PowerShell(python --version)",
+      "PowerShell(uv --version 2>&1)"
+    ]
+  }
+}

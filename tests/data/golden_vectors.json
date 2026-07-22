@@ -1,0 +1,27 @@
+{
+  "_note": "Reference cases for coe_to_rv / rv_to_coe validation. 'vallado_2_5' is the widely-cited Vallado *Fundamentals of Astrodynamics and Applications* rv2coe worked example (reproduced across many open-source astrodynamics test suites); compared at loose relative tolerance since the source publishes only ~6-7 significant figures. The 'analytic_*' cases are hand-derived closed-form special cases (circular/equatorial/polar) used for tight-tolerance exact validation.",
+  "vallado_2_5": {
+    "mu": 398600.4418e9,
+    "r_m": [6524834.0, 6862875.0, 6448296.0],
+    "v_m": [4901.327, 5533.756, -1976.341],
+    "coe_deg": {
+      "a_m": 36127343.0,
+      "e": 0.832853,
+      "i_deg": 87.870,
+      "raan_deg": 227.898,
+      "argp_deg": 53.38,
+      "nu_deg": 92.335
+    },
+    "rel_tol": 1e-3
+  },
+  "analytic_circular_equatorial_nu0": {
+    "mu": 398600.4418e9,
+    "coe_deg": {"a_m": 7000000.0, "e": 0.0, "i_deg": 0.0, "raan_deg": 0.0, "argp_deg": 0.0, "nu_deg": 0.0},
+    "abs_tol_m": 1e-6
+  },
+  "analytic_circular_polar_nu90": {
+    "mu": 398600.4418e9,
+    "coe_deg": {"a_m": 7000000.0, "e": 0.0, "i_deg": 90.0, "raan_deg": 0.0, "argp_deg": 0.0, "nu_deg": 90.0},
+    "abs_tol_m": 1e-6
+  }
+}
