@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Project Aphrodite -- Mission Control</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root {
+    --bg: #05070a;
+    --panel-bg: #0b0f14ee;
+    --border: #1c2733;
+    --fg: #cfe8d8;
+    --accent-green: #39ff88;
+    --accent-amber: #ffb703;
+    --dim: #6b7f8f;
+    --mono: "SFMono-Regular", "JetBrains Mono", Consolas, "Courier New", monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: var(--bg); color: var(--fg);
+    font-family: var(--mono);
+    overflow: hidden;
+  }
+  #scene-container { position: fixed; inset: 0; }
+  #hud {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    pointer-events: none;
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    grid-template-rows: auto 1fr;
+    gap: 12px;
+    padding: 16px;
+  }
+  .panel {
+    pointer-events: auto;
+    background: var(--panel-bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 14px 16px;
+    backdrop-filter: blur(2px);
+    box-shadow: 0 0 24px #00000080;
+  }
+  #header {
+    grid-column: 1 / -1;
+    display: flex; align-items: baseline; justify-content: space-between;
+  }
+  #header h1 {
+    font-size: 15px; margin: 0; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--accent-green);
+    font-weight: 600;
+  }
+  #header .sub { color: var(--dim); font-size: 11px; letter-spacing: 0.08em; }
+  #status {
+    font-size: 11px; letter-spacing: 0.08em;
+  }
+  #status .dot {
+    display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+    margin-right: 6px; background: #c62828; box-shadow: 0 0 6px #c62828;
+  }
+  #status.connected .dot { background: var(--accent-green); box-shadow: 0 0 6px var(--accent-green); }
+  #telemetry-panel { grid-row: 2; align-self: start; font-size: 12px; }
+  #telemetry-panel h2 {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em;
+    color: var(--accent-amber); margin: 0 0 10px 0;
+    border-bottom: 1px solid var(--border); padding-bottom: 6px;
+  }
+  .row { display: flex; justify-content: space-between; padding: 3px 0; }
+  .row .label { color: var(--dim); }
+  .row .value { color: var(--fg); font-weight: 600; }
+  .section { margin-bottom: 14px; }
+  #satellite-select {
+    background: #0e141b; color: var(--fg); border: 1px solid var(--border);
+    font-family: var(--mono); font-size: 12px; padding: 4px 6px; border-radius: 4px;
+    width: 100%; margin-bottom: 10px;
+  }
+  #conn-form {
+    display: flex; gap: 6px; margin-bottom: 10px;
+  }
+  #conn-form input {
+    flex: 1; background: #0e141b; color: var(--fg); border: 1px solid var(--border);
+    font-family: var(--mono); font-size: 11px; padding: 4px 6px; border-radius: 4px;
+  }
+  #conn-form button {
+    background: #0e141b; color: var(--accent-green); border: 1px solid var(--border);
+    font-family: var(--mono); font-size: 11px; padding: 4px 10px; border-radius: 4px;
+    cursor: pointer;
+  }
+  #conn-form button:hover { border-color: var(--accent-green); }
+</style>
+</head>
+<body>
+  <div id="scene-container"></div>
+
+  <div id="hud">
+    <div id="header" class="panel">
+      <div>
+        <h1>Project Aphrodite</h1>
+        <div class="sub">Mission Control -- Real-Time Telemetry</div>
+      </div>
+      <div id="status"><span class="dot"></span><span id="status-text">DISCONNECTED</span></div>
+    </div>
+
+    <div id="telemetry-panel" class="panel">
+      <form id="conn-form">
+        <input id="ws-url" type="text" value="" />
+        <button type="submit">Connect</button>
+      </form>
+      <select id="satellite-select"></select>
+
+      <div class="section">
+        <h2>Simulation</h2>
+        <div class="row"><span class="label">Sim time</span><span class="value" id="v-simtime">-- s</span></div>
+        <div class="row"><span class="label">Clients</span><span class="value" id="v-frames">0 frames</span></div>
+      </div>
+
+      <div class="section">
+        <h2>Position (Geodetic)</h2>
+        <div class="row"><span class="label">Latitude</span><span class="value" id="v-lat">--</span></div>
+        <div class="row"><span class="label">Longitude</span><span class="value" id="v-lon">--</span></div>
+        <div class="row"><span class="label">Altitude</span><span class="value" id="v-alt">--</span></div>
+      </div>
+
+      <div class="section">
+        <h2>Classical Orbital Elements</h2>
+        <div class="row"><span class="label">a (semi-major)</span><span class="value" id="v-a">--</span></div>
+        <div class="row"><span class="label">e (eccentricity)</span><span class="value" id="v-e">--</span></div>
+        <div class="row"><span class="label">i (inclination)</span><span class="value" id="v-i">--</span></div>
+        <div class="row"><span class="label">RAAN</span><span class="value" id="v-raan">--</span></div>
+        <div class="row"><span class="label">Arg. of periapsis</span><span class="value" id="v-argp">--</span></div>
+        <div class="row"><span class="label">True anomaly</span><span class="value" id="v-nu">--</span></div>
+      </div>
+
+      <div class="section">
+        <h2>State Vector (ECI)</h2>
+        <div class="row"><span class="label">r</span><span class="value" id="v-r">--</span></div>
+        <div class="row"><span class="label">v</span><span class="value" id="v-v">--</span></div>
+      </div>
+    </div>
+  </div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+  }
+}
+</script>
+<script type="module">
+import * as THREE from "three";
+
+const R_EARTH_KM = 6378.137;
+const SCENE_SCALE = 1.0 / R_EARTH_KM; // 1 scene unit == 1 Earth radius
+
+// ---------- Procedural Earth texture (fully self-contained: no external
+// image asset, so the demo still renders with zero network access beyond
+// the Three.js module CDN load itself) ----------
+function buildEarthTexture() {
+  const w = 1024, h = 512;
+  const canvas = document.createElement("canvas");
+  canvas.width = w; canvas.height = h;
+  const ctx = canvas.getContext("2d");
+
+  const ocean = ctx.createLinearGradient(0, 0, 0, h);
+  ocean.addColorStop(0, "#0b3d66");
+  ocean.addColorStop(0.5, "#123f6b");
+  ocean.addColorStop(1, "#0b3d66");
+  ctx.fillStyle = ocean;
+  ctx.fillRect(0, 0, w, h);
+
+  // Simple pseudo-random landmass blobs (not real geography -- purely
+  // decorative texture so the sphere doesn't read as a flat color).
+  let seed = 42;
+  function rand() {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    return (seed % 10000) / 10000;
+  }
+  ctx.fillStyle = "#2f6b3a";
+  for (let n = 0; n < 46; n++) {
+    const cx = rand() * w;
+    const cy = h * 0.15 + rand() * h * 0.7;
+    const rx = 20 + rand() * 90;
+    const ry = 12 + rand() * 50;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx, ry, rand() * Math.PI, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // lat/lon grid
+  ctx.strokeStyle = "#ffffff22";
+  ctx.lineWidth = 1;
+  for (let lon = 0; lon <= w; lon += w / 12) {
+    ctx.beginPath(); ctx.moveTo(lon, 0); ctx.lineTo(lon, h); ctx.stroke();
+  }
+  for (let lat = 0; lat <= h; lat += h / 6) {
+    ctx.beginPath(); ctx.moveTo(0, lat); ctx.lineTo(w, lat); ctx.stroke();
+  }
+
+  return new THREE.CanvasTexture(canvas);
+}
+
+// ---------- Scene setup ----------
+const container = document.getElementById("scene-container");
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x05070a);
+
+const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.01, 1000);
+camera.position.set(2.6, 1.6, 2.6);
+camera.lookAt(0, 0, 0);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(window.devicePixelRatio);
+renderer.setSize(window.innerWidth, window.innerHeight);
+container.appendChild(renderer.domElement);
+
+scene.add(new THREE.AmbientLight(0x8899aa, 1.2));
+const sun = new THREE.DirectionalLight(0xffffff, 1.4);
+sun.position.set(5, 3, 5);
+scene.add(sun);
+
+const earthGeom = new THREE.SphereGeometry(1, 64, 64);
+const earthMat = new THREE.MeshPhongMaterial({ map: buildEarthTexture(), shininess: 8 });
+const earth = new THREE.Mesh(earthGeom, earthMat);
+scene.add(earth);
+
+const satGeom = new THREE.SphereGeometry(0.02, 12, 12);
+const satMat = new THREE.MeshBasicMaterial({ color: 0xffb703 });
+const satMarker = new THREE.Mesh(satGeom, satMat);
+scene.add(satMarker);
+
+const MAX_TRAIL = 600;
+const trailPositions = new Float32Array(MAX_TRAIL * 3);
+const trailGeom = new THREE.BufferGeometry();
+trailGeom.setAttribute("position", new THREE.BufferAttribute(trailPositions, 3));
+trailGeom.setDrawRange(0, 0);
+const trailMat = new THREE.LineBasicMaterial({ color: 0x39ff88 });
+const trailLine = new THREE.Line(trailGeom, trailMat);
+scene.add(trailLine);
+let trailCount = 0;
+
+function pushTrailPoint(p) {
+  if (trailCount < MAX_TRAIL) {
+    trailPositions.set([p.x, p.y, p.z], trailCount * 3);
+    trailCount++;
+  } else {
+    trailPositions.copyWithin(0, 3);
+    trailPositions.set([p.x, p.y, p.z], (MAX_TRAIL - 1) * 3);
+  }
+  trailGeom.setDrawRange(0, trailCount);
+  trailGeom.attributes.position.needsUpdate = true;
+}
+
+// lat/lon (deg, WGS84-ish geodetic) -> position on the Earth-fixed unit
+// sphere. The Earth mesh is treated as Earth-fixed (non-rotating in this
+// view) and the satellite is placed directly from geodetic lat/lon, so
+// no ECI<->ECEF sync is needed on the frontend -- that conversion is
+// already done server-side (see aphrodite.viz.groundtrack).
+function latLonToVec3(latDeg, lonDeg, radius) {
+  const lat = THREE.MathUtils.degToRad(latDeg);
+  const lon = THREE.MathUtils.degToRad(lonDeg);
+  const x = radius * Math.cos(lat) * Math.cos(lon);
+  const y = radius * Math.sin(lat);
+  const z = -radius * Math.cos(lat) * Math.sin(lon);
+  return new THREE.Vector3(x, y, z);
+}
+
+window.addEventListener("resize", () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+let dragging = false, lastX = 0, lastY = 0, azimuth = 0.7, polar = 1.1, radius = 3.6;
+function updateCamera() {
+  camera.position.set(
+    radius * Math.sin(polar) * Math.cos(azimuth),
+    radius * Math.cos(polar),
+    radius * Math.sin(polar) * Math.sin(azimuth)
+  );
+  camera.lookAt(0, 0, 0);
+}
+updateCamera();
+renderer.domElement.addEventListener("pointerdown", (e) => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
+window.addEventListener("pointerup", () => (dragging = false));
+window.addEventListener("pointermove", (e) => {
+  if (!dragging) return;
+  azimuth -= (e.clientX - lastX) * 0.005;
+  polar = Math.min(Math.max(polar - (e.clientY - lastY) * 0.005, 0.15), Math.PI - 0.15);
+  lastX = e.clientX; lastY = e.clientY;
+  updateCamera();
+});
+renderer.domElement.addEventListener("wheel", (e) => {
+  radius = Math.min(Math.max(radius + e.deltaY * 0.002, 1.3), 12);
+  updateCamera();
+});
+
+function animate() {
+  requestAnimationFrame(animate);
+  renderer.render(scene, camera);
+}
+animate();
+
+// ---------- Telemetry HUD wiring ----------
+const statusEl = document.getElementById("status");
+const statusText = document.getElementById("status-text");
+const satSelect = document.getElementById("satellite-select");
+const wsUrlInput = document.getElementById("ws-url");
+const connForm = document.getElementById("conn-form");
+
+const fields = {
+  simtime: document.getElementById("v-simtime"),
+  frames: document.getElementById("v-frames"),
+  lat: document.getElementById("v-lat"),
+  lon: document.getElementById("v-lon"),
+  alt: document.getElementById("v-alt"),
+  a: document.getElementById("v-a"),
+  e: document.getElementById("v-e"),
+  i: document.getElementById("v-i"),
+  raan: document.getElementById("v-raan"),
+  argp: document.getElementById("v-argp"),
+  nu: document.getElementById("v-nu"),
+  r: document.getElementById("v-r"),
+  v: document.getElementById("v-v"),
+};
+
+let ws = null;
+let frameCount = 0;
+let selectedSatId = null;
+const knownSats = new Set();
+
+function defaultWsUrl() {
+  const proto = location.protocol === "https:" ? "wss" : "ws";
+  const host = location.hostname || "localhost";
+  return `${proto}://${host}:8000/ws/telemetry`;
+}
+wsUrlInput.value = defaultWsUrl();
+
+function setStatus(connected) {
+  statusEl.classList.toggle("connected", connected);
+  statusText.textContent = connected ? "LIVE" : "DISCONNECTED";
+}
+
+function connect(url) {
+  if (ws) { try { ws.close(); } catch (e) {} }
+  ws = new WebSocket(url);
+  ws.onopen = () => setStatus(true);
+  ws.onclose = () => setStatus(false);
+  ws.onerror = () => setStatus(false);
+  ws.onmessage = (event) => {
+    const frame = JSON.parse(event.data);
+    handleFrame(frame);
+  };
+}
+
+function handleFrame(frame) {
+  if (!knownSats.has(frame.sat_id)) {
+    knownSats.add(frame.sat_id);
+    const opt = document.createElement("option");
+    opt.value = frame.sat_id;
+    opt.textContent = frame.sat_id;
+    satSelect.appendChild(opt);
+    if (selectedSatId === null) selectedSatId = frame.sat_id;
+  }
+  if (frame.sat_id !== selectedSatId) return;
+
+  frameCount++;
+  fields.simtime.textContent = frame.sim_time.toFixed(1) + " s";
+  fields.frames.textContent = frameCount + " frames";
+  fields.lat.textContent = frame.lat.toFixed(3) + " deg";
+  fields.lon.textContent = frame.lon.toFixed(3) + " deg";
+  fields.alt.textContent = (frame.alt / 1000).toFixed(2) + " km";
+  fields.a.textContent = (frame.a / 1000).toFixed(2) + " km";
+  fields.e.textContent = frame.e.toFixed(5);
+  fields.i.textContent = THREE.MathUtils.radToDeg(frame.i).toFixed(3) + " deg";
+  fields.raan.textContent = THREE.MathUtils.radToDeg(frame.raan).toFixed(3) + " deg";
+  fields.argp.textContent = THREE.MathUtils.radToDeg(frame.argp).toFixed(3) + " deg";
+  fields.nu.textContent = THREE.MathUtils.radToDeg(frame.nu).toFixed(3) + " deg";
+  fields.r.textContent = frame.r_eci.map((c) => (c / 1000).toFixed(0)).join(", ") + " km";
+  fields.v.textContent = frame.v_eci.map((c) => c.toFixed(0)).join(", ") + " m/s";
+
+  const satRadiusScene = 1 + frame.alt / 1000 / R_EARTH_KM;
+  const pos = latLonToVec3(frame.lat, frame.lon, satRadiusScene);
+  satMarker.position.copy(pos);
+  pushTrailPoint(pos);
+}
+
+satSelect.addEventListener("change", () => {
+  selectedSatId = satSelect.value;
+  trailCount = 0;
+  trailGeom.setDrawRange(0, 0);
+});
+
+connForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  connect(wsUrlInput.value);
+});
+
+connect(wsUrlInput.value);
+</script>
+</body>
+</html>
