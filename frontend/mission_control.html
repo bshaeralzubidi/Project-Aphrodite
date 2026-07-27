@@ -223,8 +223,8 @@ const earthMat = new THREE.MeshPhongMaterial({ map: buildEarthTexture(), shinine
 const earth = new THREE.Mesh(earthGeom, earthMat);
 scene.add(earth);
 
-const satGeom = new THREE.SphereGeometry(0.02, 12, 12);
-const satMat = new THREE.MeshBasicMaterial({ color: 0xffb703 });
+const satGeom = new THREE.SphereGeometry(0.035, 16, 16);
+const satMat = new THREE.MeshBasicMaterial({ color: 0xff3366 });
 const satMarker = new THREE.Mesh(satGeom, satMat);
 scene.add(satMarker);
 
@@ -270,7 +270,7 @@ window.addEventListener("resize", () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-let dragging = false, lastX = 0, lastY = 0, azimuth = 0.7, polar = 1.1, radius = 3.6;
+let dragging = false, lastX = 0, lastY = 0, azimuth = 0.7, polar = 1.1, radius = 3.1;
 function updateCamera() {
   camera.position.set(
     radius * Math.sin(polar) * Math.cos(azimuth),
