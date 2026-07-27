@@ -36,7 +36,9 @@ def hohmann_transfer(r1: float, r2: float, mu: float = MU_EARTH) -> HohmannResul
     dv2 = v2_circ * (1 - np.sqrt(2 * r1 / (r1 + r2)))
     tof = np.pi * np.sqrt((r1 + r2) ** 3 / (8 * mu))
 
-    return HohmannResult(dv1=float(dv1), dv2=float(dv2), dv_total=float(abs(dv1) + abs(dv2)), tof=float(tof))
+    return HohmannResult(
+        dv1=float(dv1), dv2=float(dv2), dv_total=float(abs(dv1) + abs(dv2)), tof=float(tof)
+    )
 
 
 def plane_change_dv(v: float, delta_i: float) -> float:

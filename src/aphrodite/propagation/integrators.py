@@ -10,7 +10,7 @@ ability to call `scipy.integrate.solve_ivp`.
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import Callable
+from collections.abc import Callable
 
 import numpy as np
 
@@ -35,7 +35,9 @@ class Integrator(ABC):
 class RK4Integrator(Integrator):
     """Classical fixed-step 4th-order Runge-Kutta."""
 
-    def step(self, f, t, y, h):
+    def step(
+        self, f: StateDerivative, t: float, y: np.ndarray, h: float
+    ) -> tuple[np.ndarray, float | None]:
         k1 = f(t, y)
         k2 = f(t + h / 2, y + h / 2 * k1)
         k3 = f(t + h / 2, y + h / 2 * k2)
@@ -60,13 +62,15 @@ class DormandPrince54Integrator(Integrator):
     B5 = [35 / 384, 0, 500 / 1113, 125 / 192, -2187 / 6784, 11 / 84, 0]
     B4 = [5179 / 57600, 0, 7571 / 16695, 393 / 640, -92097 / 339200, 187 / 2100, 1 / 40]
 
-    def step(self, f, t, y, h):
+    def step(
+        self, f: StateDerivative, t: float, y: np.ndarray, h: float
+    ) -> tuple[np.ndarray, float | None]:
         k = [f(t, y)]
         for i in range(1, 7):
-            y_stage = y + h * sum(a * ki for a, ki in zip(self.A[i], k))
+            y_stage = y + h * sum(a * ki for a, ki in zip(self.A[i], k, strict=True))
             k.append(f(t + self.C[i] * h, y_stage))
-        y5 = y + h * sum(b * ki for b, ki in zip(self.B5, k))
-        y4 = y + h * sum(b * ki for b, ki in zip(self.B4, k))
+        y5 = y + h * sum(b * ki for b, ki in zip(self.B5, k, strict=True))
+        y4 = y + h * sum(b * ki for b, ki in zip(self.B4, k, strict=True))
         err = float(np.linalg.norm(y5 - y4))
         return y5, err
 
@@ -98,11 +102,11 @@ def adaptive_integrate(
         if (direction > 0 and t + h > t_end) or (direction < 0 and t + h < t_end):
             h = t_end - t
         y_next, err = integrator.step(f, t, y, h)
-        if err <= tol or abs(h) <= h_min:
+        if err is None or err <= tol or abs(h) <= h_min:
             t, y = t + h, y_next
             times.append(t)
             states.append(y)
-            growth = min(2.0, 0.9 * (tol / max(err, 1e-14)) ** 0.2)
+            growth = 2.0 if err is None else min(2.0, 0.9 * (tol / max(err, 1e-14)) ** 0.2)
             h = direction * min(h_max, abs(h) * growth)
         else:
             shrink = max(0.1, 0.9 * (tol / err) ** 0.25)

@@ -24,9 +24,9 @@ class LambertConvergenceError(RuntimeError):
 def stumpff_c(z: float) -> float:
     """Stumpff function C(z): C=1/2 at z=0 (Taylor-series limit)."""
     if z > 1e-6:
-        return (1.0 - np.cos(np.sqrt(z))) / z
+        return float((1.0 - np.cos(np.sqrt(z))) / z)
     elif z < -1e-6:
-        return (np.cosh(np.sqrt(-z)) - 1.0) / (-z)
+        return float((np.cosh(np.sqrt(-z)) - 1.0) / (-z))
     return 0.5
 
 
@@ -34,10 +34,10 @@ def stumpff_s(z: float) -> float:
     """Stumpff function S(z): S=1/6 at z=0 (Taylor-series limit)."""
     if z > 1e-6:
         sz = np.sqrt(z)
-        return (sz - np.sin(sz)) / sz**3
+        return float((sz - np.sin(sz)) / sz**3)
     elif z < -1e-6:
         sz = np.sqrt(-z)
-        return (np.sinh(sz) - sz) / sz**3
+        return float((np.sinh(sz) - sz) / sz**3)
     return 1.0 / 6.0
 
 

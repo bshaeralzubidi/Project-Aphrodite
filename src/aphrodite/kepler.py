@@ -12,9 +12,7 @@ class KeplerConvergenceError(RuntimeError):
     """Raised when Newton-Raphson fails to converge on Kepler's equation."""
 
 
-def solve_kepler_equation(
-    M: float, e: float, tol: float = 1e-12, max_iter: int = 50
-) -> float:
+def solve_kepler_equation(M: float, e: float, tol: float = 1e-12, max_iter: int = 50) -> float:
     """Solve Kepler's equation M = E - e*sin(E) for E via Newton-Raphson.
 
     Standard seed: E0 = M if e < 0.8 else pi (Vallado Algorithm 2), which
@@ -37,8 +35,7 @@ def solve_kepler_equation(
             return float(E)
 
     raise KeplerConvergenceError(
-        f"Kepler's equation failed to converge in {max_iter} iterations "
-        f"(M={M}, e={e})"
+        f"Kepler's equation failed to converge in {max_iter} iterations (M={M}, e={e})"
     )
 
 

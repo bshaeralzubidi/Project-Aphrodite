@@ -116,7 +116,7 @@ class J4Force:
 class CompositeForceModel:
     """Sum of an arbitrary list of force models."""
 
-    forces: list = field(default_factory=list)
+    forces: list[ForceModel] = field(default_factory=list)
 
     def acceleration(self, r: np.ndarray, v: np.ndarray, t: float) -> np.ndarray:
         total = np.zeros(3)
@@ -125,7 +125,9 @@ class CompositeForceModel:
         return total
 
 
-def two_body_j2(mu: float = MU_EARTH, r_e: float = R_EARTH, j2: float = J2_DEFAULT) -> CompositeForceModel:
+def two_body_j2(
+    mu: float = MU_EARTH, r_e: float = R_EARTH, j2: float = J2_DEFAULT
+) -> CompositeForceModel:
     """Convenience factory: two-body + J2 only."""
     return CompositeForceModel([TwoBodyForce(mu), J2Force(mu, r_e, j2)])
 

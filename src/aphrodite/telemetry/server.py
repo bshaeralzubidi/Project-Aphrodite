@@ -11,8 +11,9 @@ the right tool.
 from __future__ import annotations
 
 import asyncio
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import numpy as np
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
@@ -58,7 +59,7 @@ class SimulationState:
         self.sim_rate = sim_rate
         self.propagator = Propagator(two_body_j2(mu=mu), RK4Integrator())
         self.configs: dict[str, SatelliteConfig] = {c.sat_id: c for c in configs}
-        self.epoch = epoch if epoch is not None else datetime.now(timezone.utc)
+        self.epoch = epoch if epoch is not None else datetime.now(UTC)
         self.states: dict[str, StateVector] = {}
         for c in configs:
             el = OrbitalElements(
@@ -96,7 +97,7 @@ class SimulationState:
 
 manager = ConnectionManager()
 sim: SimulationState | None = None
-_bg_task: asyncio.Task | None = None
+_bg_task: asyncio.Task[None] | None = None
 
 
 async def simulation_loop(state: SimulationState, dt_wall: float = 1.0) -> None:
@@ -108,7 +109,7 @@ async def simulation_loop(state: SimulationState, dt_wall: float = 1.0) -> None:
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     global sim, _bg_task
     sim = SimulationState(DEFAULT_SCENARIO)
     _bg_task = asyncio.create_task(simulation_loop(sim))
@@ -130,7 +131,7 @@ app.add_middleware(
 
 
 @app.get("/satellites")
-def list_satellites() -> list[dict]:
+def list_satellites() -> list[dict[str, str]]:
     assert sim is not None
     return [{"sat_id": sid, "name": cfg.name} for sid, cfg in sim.configs.items()]
 

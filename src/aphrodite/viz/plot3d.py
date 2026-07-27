@@ -10,11 +10,11 @@ import plotly.graph_objects as go
 from ..constants import MU_EARTH, R_EARTH
 from ..conversions import coe_to_rv, rv_to_coe
 from ..elements import OrbitalElements
-from ..propagation.forces import CompositeForceModel, J2Force
+from ..propagation.forces import CompositeForceModel, ForceModel, J2Force
 from ..propagation.propagator import Trajectory
 
 
-def _includes_j2(force_model) -> bool:
+def _includes_j2(force_model: ForceModel | None) -> bool:
     if isinstance(force_model, J2Force):
         return True
     if isinstance(force_model, CompositeForceModel):
@@ -41,7 +41,7 @@ def _earth_surface(resolution: int = 60) -> go.Surface:
 
 
 def plot_trajectory_3d(
-    trajectory: Trajectory, force_model=None, mu: float = MU_EARTH
+    trajectory: Trajectory, force_model: ForceModel | None = None, mu: float = MU_EARTH
 ) -> go.Figure:
     """Render Earth + a propagated trajectory in 3D.
 
@@ -71,8 +71,14 @@ def plot_trajectory_3d(
             [
                 coe_to_rv(
                     OrbitalElements(
-                        a=el0.a, e=el0.e, i=el0.i, raan=el0.raan, argp=el0.argp, nu=nu,
-                        epoch=el0.epoch, mu=mu,
+                        a=el0.a,
+                        e=el0.e,
+                        i=el0.i,
+                        raan=el0.raan,
+                        argp=el0.argp,
+                        nu=nu,
+                        epoch=el0.epoch,
+                        mu=mu,
                     ),
                     mu,
                 ).r

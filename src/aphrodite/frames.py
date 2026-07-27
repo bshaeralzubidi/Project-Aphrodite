@@ -7,13 +7,13 @@ explicit transforms in this module.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum, auto
 from typing import TYPE_CHECKING
 
 import numpy as np
 
-from .constants import EARTH_ROTATION_RATE, JULIAN_DATE_J2000
+from .constants import JULIAN_DATE_J2000
 
 if TYPE_CHECKING:
     from .state import StateVector
@@ -68,7 +68,7 @@ def gmst_from_epoch(epoch: datetime) -> float:
     is approximately 280.4606 degrees.
     """
     if epoch.tzinfo is None:
-        epoch = epoch.replace(tzinfo=timezone.utc)
+        epoch = epoch.replace(tzinfo=UTC)
 
     jd = _julian_date(epoch)
     t_ut1 = (jd - JULIAN_DATE_J2000) / 36525.0
@@ -87,7 +87,7 @@ def gmst_from_epoch(epoch: datetime) -> float:
 
 def _julian_date(epoch: datetime) -> float:
     """Julian Date from a timezone-aware UTC datetime."""
-    epoch_utc = epoch.astimezone(timezone.utc)
+    epoch_utc = epoch.astimezone(UTC)
     y, m = epoch_utc.year, epoch_utc.month
     d = (
         epoch_utc.day
@@ -103,7 +103,7 @@ def _julian_date(epoch: datetime) -> float:
     return int(365.25 * (y + 4716)) + int(30.6001 * (m + 1)) + d + b - 1524.5
 
 
-def rotation_eci_to_rtn(state: "StateVector") -> np.ndarray:
+def rotation_eci_to_rtn(state: StateVector) -> np.ndarray:
     """3x3 ECI -> RTN (Radial-Transverse-Normal) rotation matrix.
 
     R (radial) points along the position vector, N (normal) along the

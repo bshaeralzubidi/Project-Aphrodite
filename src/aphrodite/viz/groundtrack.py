@@ -24,10 +24,12 @@ def eci_to_ecef(r_eci: np.ndarray, epoch: datetime) -> np.ndarray:
     """Rotate an ECI position vector into ECEF at the given epoch."""
     gmst = gmst_from_epoch(epoch)
     R = rotation_eci_to_ecef(gmst)
-    return R @ np.asarray(r_eci, dtype=float)
+    return np.asarray(R @ np.asarray(r_eci, dtype=float), dtype=float)
 
 
-def ecef_to_geodetic(r_ecef: np.ndarray, tol: float = 1e-12, max_iter: int = 20) -> tuple[float, float, float]:
+def ecef_to_geodetic(
+    r_ecef: np.ndarray, tol: float = 1e-12, max_iter: int = 20
+) -> tuple[float, float, float]:
     """ECEF position -> WGS84 geodetic (lat_rad, lon_rad, alt_m).
 
     Iterative Bowring-style solution (Vallado Algorithm 12): converges
@@ -75,7 +77,7 @@ def eci_to_geodetic(r_eci: np.ndarray, epoch: datetime) -> tuple[float, float, f
     return ecef_to_geodetic(eci_to_ecef(r_eci, epoch))
 
 
-def generate_ground_track(trajectory: "Trajectory") -> pd.DataFrame:
+def generate_ground_track(trajectory: Trajectory) -> pd.DataFrame:
     """Sample a trajectory into a ground-track DataFrame.
 
     Columns: time (s since epoch), lat_deg, lon_deg, alt_m, lon_plot_deg.

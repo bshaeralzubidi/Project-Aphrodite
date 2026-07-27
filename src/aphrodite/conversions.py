@@ -9,7 +9,7 @@ bug in orbital-mechanics code and is fixed here preemptively.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import numpy as np
 
@@ -25,14 +25,12 @@ CIRCULAR_TOL = 1e-10
 def coe_to_rv(el: OrbitalElements, mu: float = MU_EARTH) -> StateVector:
     """Classical orbital elements -> Cartesian state vector (ECI)."""
     p = el.semi_latus_rectum
-    r_pqw = (p / (1.0 + el.e * np.cos(el.nu))) * np.array(
-        [np.cos(el.nu), np.sin(el.nu), 0.0]
-    )
+    r_pqw = (p / (1.0 + el.e * np.cos(el.nu))) * np.array([np.cos(el.nu), np.sin(el.nu), 0.0])
     h = np.sqrt(mu * p)
     v_pqw = (mu / h) * np.array([-np.sin(el.nu), el.e + np.cos(el.nu), 0.0])
 
     R = rotation_pqw_to_eci(el.raan, el.i, el.argp)
-    epoch = el.epoch if el.epoch is not None else datetime.now(timezone.utc)
+    epoch = el.epoch if el.epoch is not None else datetime.now(UTC)
     return StateVector(r=R @ r_pqw, v=R @ v_pqw, epoch=epoch, frame=Frame.ECI)
 
 

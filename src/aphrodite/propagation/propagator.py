@@ -81,10 +81,12 @@ class Propagator:
                 tol=tol,
                 integrator=DormandPrince54Integrator(),
             )
-            return Trajectory(times=times, states=states, epoch=initial_state.epoch, frame=initial_state.frame)
+            return Trajectory(
+                times=times, states=states, epoch=initial_state.epoch, frame=initial_state.frame
+            )
 
-        times = [t0]
-        states = [y0]
+        t_list: list[float] = [t0]
+        y_list: list[np.ndarray] = [y0]
         t, y = t0, y0
         direction = 1.0 if t1 >= t0 else -1.0
         step_h = direction * abs(dt)
@@ -94,11 +96,14 @@ class Propagator:
                 h = t1 - t
             y, _ = self.integrator.step(self._derivative, t, y, h)
             t += h
-            times.append(t)
-            states.append(y)
+            t_list.append(t)
+            y_list.append(y)
 
         return Trajectory(
-            times=np.array(times), states=np.array(states), epoch=initial_state.epoch, frame=initial_state.frame
+            times=np.array(t_list),
+            states=np.array(y_list),
+            epoch=initial_state.epoch,
+            frame=initial_state.frame,
         )
 
     def step(self, state: StateVector, dt: float, substeps: int = 8) -> StateVector:

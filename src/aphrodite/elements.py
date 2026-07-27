@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import numpy as np
 
@@ -46,7 +46,7 @@ class OrbitalElements:
 
     def __post_init__(self) -> None:
         if self.epoch is not None and self.epoch.tzinfo is None:
-            object.__setattr__(self, "epoch", self.epoch.replace(tzinfo=timezone.utc))
+            object.__setattr__(self, "epoch", self.epoch.replace(tzinfo=UTC))
 
         if self.e < 0.0:
             raise ValueError(f"Eccentricity must be >= 0, got e={self.e}")

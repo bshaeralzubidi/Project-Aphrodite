@@ -10,7 +10,7 @@ extra on top of the pure astrodynamics.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime
 
 import numpy as np
 
@@ -43,7 +43,7 @@ class DeltaVBudget:
     """Summary of a maneuver sequence's cost."""
 
     total_dv: float  # m/s
-    per_burn_dv: list  # list[float], m/s, one per burn in sequence order
+    per_burn_dv: list[float]  # m/s, one per burn in sequence order
     propellant_mass_kg: float | None = None
 
 
@@ -83,7 +83,7 @@ class ManeuverPlanner:
             if burn_t > current_t:
                 seg = self.propagator.propagate(current_state, (current_t, burn_t), dt=dt)
                 offset = 0 if not all_times else 1  # avoid duplicating the seam sample
-                all_times.extend((seg.times[offset:] ).tolist())
+                all_times.extend((seg.times[offset:]).tolist())
                 all_states.extend(seg.states[offset:].tolist())
                 current_state = seg.final_state
             current_state = self.apply_burn(current_state, burn)
