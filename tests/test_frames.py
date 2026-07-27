@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import numpy as np
 from hypothesis import given, settings
@@ -29,7 +29,7 @@ def test_eci_to_ecef_rotation_is_orthonormal(gmst):
 
 def test_gmst_at_j2000_matches_known_reference():
     # J2000.0 epoch (2000-01-01 12:00 UTC) GMST ~= 280.4606 deg (Vallado).
-    epoch = datetime(2000, 1, 1, 12, 0, 0, tzinfo=timezone.utc)
+    epoch = datetime(2000, 1, 1, 12, 0, 0, tzinfo=UTC)
     gmst = gmst_from_epoch(epoch)
     gmst_deg = np.rad2deg(gmst)
     # 1 arcsecond = 1/3600 deg

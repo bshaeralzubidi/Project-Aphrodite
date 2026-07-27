@@ -11,7 +11,7 @@ J2 (only its z-component, since J2's oblateness potential is
 axisymmetric about the z-axis).
 """
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import numpy as np
 
@@ -23,7 +23,7 @@ from aphrodite.propagation.integrators import DormandPrince54Integrator
 from aphrodite.propagation.propagator import Propagator
 from aphrodite.state import StateVector
 
-EPOCH = datetime(2000, 1, 1, tzinfo=timezone.utc)
+EPOCH = datetime(2000, 1, 1, tzinfo=UTC)
 
 
 def _two_body_energy(y: np.ndarray, mu: float) -> float:

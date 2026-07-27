@@ -1,7 +1,6 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import numpy as np
-import pytest
 from scipy.integrate import solve_ivp
 
 from aphrodite.constants import MU_EARTH
@@ -10,7 +9,7 @@ from aphrodite.propagation.integrators import DormandPrince54Integrator, RK4Inte
 from aphrodite.propagation.propagator import Propagator
 from aphrodite.state import StateVector
 
-EPOCH = datetime(2000, 1, 1, tzinfo=timezone.utc)
+EPOCH = datetime(2000, 1, 1, tzinfo=UTC)
 
 
 def _leo_circular_state() -> StateVector:

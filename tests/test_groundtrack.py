@@ -1,11 +1,11 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime
 
 import numpy as np
 import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from aphrodite.constants import MU_EARTH, R_EARTH
+from aphrodite.constants import R_EARTH
 from aphrodite.propagation.propagator import Trajectory
 from aphrodite.viz.groundtrack import (
     ecef_to_geodetic,
@@ -14,7 +14,7 @@ from aphrodite.viz.groundtrack import (
     geodetic_to_ecef,
 )
 
-EPOCH = datetime(2000, 1, 1, tzinfo=timezone.utc)
+EPOCH = datetime(2000, 1, 1, tzinfo=UTC)
 
 
 @given(

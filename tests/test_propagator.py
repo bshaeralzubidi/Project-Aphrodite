@@ -1,7 +1,6 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import numpy as np
-import pytest
 
 from aphrodite.constants import J2, MU_EARTH, R_EARTH
 from aphrodite.conversions import coe_to_rv, rv_to_coe
@@ -11,7 +10,7 @@ from aphrodite.propagation.integrators import DormandPrince54Integrator
 from aphrodite.propagation.propagator import Propagator
 from aphrodite.state import StateVector
 
-EPOCH = datetime(2000, 1, 1, tzinfo=timezone.utc)
+EPOCH = datetime(2000, 1, 1, tzinfo=UTC)
 
 
 def test_two_body_circular_orbit_periodicity():

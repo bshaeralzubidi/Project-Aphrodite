@@ -42,7 +42,9 @@ def static_server():
 
 @pytest.fixture
 async def telemetry_server():
-    config = uvicorn.Config(app, host="127.0.0.1", port=TELEMETRY_PORT, log_level="error", lifespan="on")
+    config = uvicorn.Config(
+        app, host="127.0.0.1", port=TELEMETRY_PORT, log_level="error", lifespan="on"
+    )
     server = uvicorn.Server(config)
     task = asyncio.create_task(server.serve())
     for _ in range(200):

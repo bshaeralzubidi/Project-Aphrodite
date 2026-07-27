@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import numpy as np
 import pytest
@@ -10,7 +10,7 @@ from aphrodite.elements import OrbitalElements
 from aphrodite.frames import Frame
 from aphrodite.state import StateVector
 
-EPOCH = datetime(2000, 1, 1, 12, 0, 0, tzinfo=timezone.utc)
+EPOCH = datetime(2000, 1, 1, 12, 0, 0, tzinfo=UTC)
 
 
 def _coe_from_deg(d: dict, mu: float, epoch=EPOCH) -> OrbitalElements:
@@ -47,7 +47,26 @@ def test_vallado_worked_example(golden_vectors):
 
 
 @pytest.mark.parametrize(
-    "case_name", ["analytic_circular_equatorial_nu0", "analytic_circular_polar_nu90"]
+    "case_name",
+    [
+        "analytic_circular_equatorial_nu0",
+        "analytic_circular_polar_nu90",
+        # Regression coverage for the equatorial round-trip bug: rv_to_coe's
+        # equatorial-orbit detection (n_mag <= 1e-10) never triggers for
+        # realistic-magnitude retrograde orbits (n_vec's absolute scale
+        # tracks h_mag, ~1e9-1e11 m^2/s, so floating-point residue from
+        # sin(pi) != 0 always exceeds that absolute threshold), and even
+        # once detected, folding the longitude of periapsis into
+        # (raan, argp) needs a prograde/retrograde-dependent sign
+        # convention (rotation_pqw_to_eci at i=pi mirrors the y-component
+        # relative to i=0). Both the prograde and retrograde cases here,
+        # circular and elliptical, previously round-tripped incorrectly
+        # (up to ~140,000 km position error for the elliptical retrograde
+        # case) without raising any exception or producing a NaN.
+        "analytic_circular_equatorial_retrograde_nu50",
+        "analytic_elliptical_equatorial_prograde",
+        "analytic_elliptical_equatorial_retrograde",
+    ],
 )
 def test_analytic_round_trip_tight_tolerance(golden_vectors, case_name):
     case = golden_vectors[case_name]
@@ -98,7 +117,9 @@ def test_coe_rv_round_trip_property(a, e, i, raan, argp, nu):
 
 def test_degenerate_circular_orbit_no_nan():
     mu = 3.986004418e14
-    el = OrbitalElements(a=7e6, e=0.0, i=np.deg2rad(45), raan=np.deg2rad(30), argp=0.0, nu=1.0, mu=mu)
+    el = OrbitalElements(
+        a=7e6, e=0.0, i=np.deg2rad(45), raan=np.deg2rad(30), argp=0.0, nu=1.0, mu=mu
+    )
     state = coe_to_rv(el, mu)
     back = rv_to_coe(state, mu)
     assert not np.isnan(back.a)

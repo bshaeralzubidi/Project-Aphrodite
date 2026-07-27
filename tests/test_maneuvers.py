@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import numpy as np
 import pytest
@@ -19,7 +19,7 @@ from aphrodite.propagation.integrators import DormandPrince54Integrator
 from aphrodite.propagation.propagator import Propagator
 from aphrodite.state import StateVector
 
-EPOCH = datetime(2000, 1, 1, tzinfo=timezone.utc)
+EPOCH = datetime(2000, 1, 1, tzinfo=UTC)
 
 
 def test_stumpff_functions_at_zero_match_taylor_limits():
