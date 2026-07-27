@@ -52,6 +52,7 @@ packages = ["src/aphrodite"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+python_files = ["test_*.py", "bench_*.py"]
 asyncio_mode = "auto"
 
 [tool.ruff]
@@ -60,6 +61,15 @@ target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "N"]
+# N806/N803: this codebase follows textbook astrodynamics notation
+# (M, E, T, A, C, R for mean/eccentric anomaly, period, Butcher-tableau
+# coefficients, rotation matrices, ...) throughout -- matching Vallado/
+# Curtis on the page is worth more here than PEP8 case conventions.
+ignore = ["N806", "N803"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E501"]
+"benchmarks/*" = ["E501"]
 
 [tool.mypy]
 python_version = "3.11"
