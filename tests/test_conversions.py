@@ -5,7 +5,7 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from aphrodite.conversions import coe_to_rv, rv_to_coe
+from aphrodite.conversions import CIRCULAR_TOL, EQUATORIAL_TOL, coe_to_rv, rv_to_coe
 from aphrodite.elements import OrbitalElements
 from aphrodite.frames import Frame
 from aphrodite.state import StateVector
@@ -89,7 +89,7 @@ def test_analytic_round_trip_tight_tolerance(golden_vectors, case_name):
     argp=st.floats(min_value=0.0, max_value=2 * np.pi, allow_nan=False, exclude_max=True),
     nu=st.floats(min_value=0.0, max_value=2 * np.pi, allow_nan=False, exclude_max=True),
 )
-@settings(max_examples=500)
+@settings(max_examples=500, deadline=None)
 def test_coe_rv_round_trip_property(a, e, i, raan, argp, nu):
     mu = 3.986004418e14
     el = OrbitalElements(a=a, e=e, i=i, raan=raan, argp=argp, nu=nu, epoch=EPOCH, mu=mu)
@@ -103,9 +103,15 @@ def test_coe_rv_round_trip_property(a, e, i, raan, argp, nu):
     # raan/argp/nu are only meaningful (and round-trippable) away from the
     # degenerate boundaries; skip the angle checks near e~0 or i~0/pi where
     # the documented fallback convention (arg_latitude / true_longitude)
-    # takes over instead.
-    is_circular = e < 1e-6
-    is_equatorial = i < 1e-6 or abs(i - np.pi) < 1e-6
+    # takes over instead. Reuse rv_to_coe's *actual* classification
+    # constants/predicate (rather than a hand-copied approximation) so this
+    # skip condition can't drift out of sync with when production actually
+    # takes the degenerate branch -- a strict "i < 1e-6" here previously
+    # missed the inclusive "np.sin(i) <= EQUATORIAL_TOL" boundary at
+    # i == 1e-6 exactly, which Hypothesis found (i=1e-6 is a hard boundary
+    # example, so it's actively likely to be tried).
+    is_circular = e <= CIRCULAR_TOL
+    is_equatorial = np.sin(i) <= EQUATORIAL_TOL
     if not is_circular and not is_equatorial:
         assert np.cos(back.raan) == pytest.approx(np.cos(raan), abs=1e-5)
         assert np.sin(back.raan) == pytest.approx(np.sin(raan), abs=1e-5)

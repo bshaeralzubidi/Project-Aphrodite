@@ -74,15 +74,35 @@ class OrbitalElements:
 
     @property
     def apoapsis(self) -> float:
-        """Apoapsis radius (m)."""
+        """Apoapsis radius (m). `np.inf` for parabolic orbits (a=inf, e=1)."""
         return float(self.a * (1.0 + self.e))
 
     @property
     def periapsis(self) -> float:
-        """Periapsis radius (m)."""
+        """Periapsis radius (m).
+
+        Undefined for parabolic orbits: `a=inf` and `e=1` make `a*(1-e)`
+        an `inf*0` indeterminate form, and `a` alone doesn't carry enough
+        information to recover it (unlike `apoapsis`, which is correctly
+        `inf`). Raises rather than returning the resulting NaN.
+        """
+        if not np.isfinite(self.a):
+            raise ValueError(
+                "periapsis is not derivable from (a, e) alone for a parabolic "
+                "orbit -- a=inf loses the periapsis-radius information."
+            )
         return float(self.a * (1.0 - self.e))
 
     @property
     def semi_latus_rectum(self) -> float:
-        """Semi-latus rectum p = a(1 - e^2) = h^2 / mu (m)."""
+        """Semi-latus rectum p = a(1 - e^2) = h^2 / mu (m).
+
+        Undefined for parabolic orbits for the same `inf*0` reason as
+        `periapsis` -- raises rather than returning NaN.
+        """
+        if not np.isfinite(self.a):
+            raise ValueError(
+                "semi_latus_rectum is not derivable from (a, e) alone for a "
+                "parabolic orbit -- a=inf loses the periapsis-radius information."
+            )
         return float(self.a * (1.0 - self.e**2))

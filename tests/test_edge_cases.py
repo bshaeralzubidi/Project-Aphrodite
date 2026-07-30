@@ -57,6 +57,25 @@ def test_orbital_elements_rejects_nonpositive_semimajor_axis_for_ellipse():
         OrbitalElements(a=-7e6, e=0.1, i=0.0, raan=0.0, argp=0.0, nu=0.0)
 
 
+def test_parabolic_elements_periapsis_and_semi_latus_rectum_raise_not_nan():
+    # Regression coverage for a bug found in review: a=inf, e=1 (the
+    # documented parabolic-orbit encoding) made `a*(1-e)` and `a*(1-e^2)`
+    # inf*0 indeterminate forms, silently returning NaN from `periapsis`
+    # and `semi_latus_rectum` instead of raising -- violating this
+    # codebase's "fail loud, never a silently-propagated NaN" contract
+    # (CONTRIBUTING.md / docs/index.md). `apoapsis` is unaffected (its
+    # inf*(1+e) is correctly +inf) and `mean_motion` already guarded this
+    # case; only these two were missing the guard.
+    el = OrbitalElements(
+        a=float("inf"), e=1.0, i=0.0, raan=0.0, argp=0.0, nu=0.0, allow_hyperbolic=True
+    )
+    assert el.apoapsis == float("inf")
+    with pytest.raises(ValueError):
+        _ = el.periapsis
+    with pytest.raises(ValueError):
+        _ = el.semi_latus_rectum
+
+
 # ---------- Polar / retrograde inclination ----------
 
 
